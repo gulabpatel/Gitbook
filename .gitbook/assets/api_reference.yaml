@@ -1,0 +1,188 @@
+openapi: 3.0.3
+info:
+  title: Car Parts Store API
+  version: 1.0.0
+  description: |
+    This API allows authenticated users to log in, check login status, search for top car parts, 
+    and manage their shopping cart.
+
+servers:
+  - url: https://api.carpartsstore.com/v1
+    description: Production server
+  - url: https://sandbox.carpartsstore.com/v1
+    description: Sandbox environment
+
+tags:
+  - name: Authentication
+    description: User authentication and session validation
+  - name: Parts
+    description: Retrieve top most searched parts
+  - name: Cart
+    description: Manage shopping cart items
+
+paths:
+  /auth/status:
+    get:
+      tags:
+        - Authentication
+      summary: Login Status Check
+      description: Checks whether the user is currently logged in and returns session details.
+      responses:
+        '200':
+          description: Login status retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  logged_in:
+                    type: boolean
+                    example: true
+                  user_id:
+                    type: string
+                    example: user123
+        '401':
+          description: User not logged in
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  user_login:
+                    type: string
+                    example: false
+                  user_id:
+                    type: string
+                    example: null
+
+  /auth/login:
+    post:
+      tags:
+        - Login Validation
+      summary: User Login
+      description: Authenticates a user by verifying their email and password, returning an access token for authorized requests.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                  example: user123
+                password:
+                  type: string
+                  example: mypassword123
+      responses:
+        '200':
+          description: Successful login
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  message:
+                    type: string
+                    example: You have signed in successfully.
+                  data:
+                    type: list
+                    example: []
+        '400':
+          description: Unauthorized or session expired
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: false
+                  message:
+                    type: string
+                    example: The email or password you entered is not correct.
+                  data:
+                    type: list
+                    example: []
+
+  /parts/top-searches:
+    get:
+      tags:
+        - Parts
+      summary: Top 5 Most Searched Parts
+      description: Retrieves a list of the top 5 most frequently searched car parts based on recent user activity.
+      responses:
+        '200':
+          description: Successfully retrieved top searched parts
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  top_parts:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        part_id:
+                          type: string
+                          example: PRT12345
+                        part_name:
+                          type: string
+                          example: Ferrari Brake Pad
+                        search_count:
+                          type: integer
+                          example: 156
+
+  /cart/add:
+    post:
+      tags:
+        - Cart
+      summary: Add Item to Cart
+      description: Adds a selected car part to the customer’s shopping cart and updates the cart details.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                user_id:
+                  type: string
+                  example: 12345
+                part_id:
+                  type: string
+                  example: PRT12345
+                quantity:
+                  type: integer
+                  example: 2
+      responses:
+        '200':
+          description: Item successfully added to cart
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: Item added to cart successfully
+                  cart_total_items:
+                    type: integer
+                    example: 3
+        '400':
+          description: Invalid request parameters
+        '401':
+          description: Unauthorized request
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
